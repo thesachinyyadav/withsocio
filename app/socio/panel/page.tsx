@@ -68,6 +68,7 @@ const PANEL_BYPASS_ONCE_KEY = "socio_panel_bypass_once";
 export default function AdminDashboard() {
   const [applicants, setApplicants] = useState<Applicant[]>([]);
   const [openings, setOpenings] = useState<InternshipOpening[]>([]);
+  const [activeTab, setActiveTab] = useState<"applicants" | "openings">("applicants");
   const [isLoadingOpenings, setIsLoadingOpenings] = useState(false);
   const [openingError, setOpeningError] = useState("");
   const [updatingOpeningRole, setUpdatingOpeningRole] = useState<string | null>(null);
@@ -714,11 +715,11 @@ export default function AdminDashboard() {
           </div>
           <div className="flex items-center gap-3">
             <button
-              onClick={fetchApplicants}
-              disabled={isLoading}
+              onClick={() => activeTab === "applicants" ? fetchApplicants() : void fetchOpenings()}
+              disabled={activeTab === "applicants" ? isLoading : isLoadingOpenings}
               className="text-sm px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#154CB3]/40 hover:text-[#154CB3] disabled:opacity-50"
             >
-              {isLoading ? "Loading..." : "Refresh"}
+              {(activeTab === "applicants" ? isLoading : isLoadingOpenings) ? "Loading..." : "Refresh"}
             </button>
             <button
               onClick={handleLogout}
@@ -730,7 +731,40 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <section className="relative z-10 max-w-[1400px] mx-auto px-3 md:px-4 pt-4">
+      <nav role="tablist" aria-label="Admin dashboard sections" className="relative z-10 max-w-[1400px] mx-auto px-3 md:px-4 pt-4">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          <button
+            type="button"
+            role="tab"
+            id="applicants-tab"
+            aria-controls="applicants-panel"
+            aria-selected={activeTab === "applicants"}
+            onClick={() => setActiveTab("applicants")}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${activeTab === "applicants" ? "bg-[#154CB3] text-white" : "text-slate-600 hover:bg-slate-100"}`}
+          >
+            Applicants
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="openings-tab"
+            aria-controls="openings-panel"
+            aria-selected={activeTab === "openings"}
+            onClick={() => setActiveTab("openings")}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${activeTab === "openings" ? "bg-[#154CB3] text-white" : "text-slate-600 hover:bg-slate-100"}`}
+          >
+            Internship Openings
+          </button>
+        </div>
+      </nav>
+
+      <section
+        id="openings-panel"
+        role="tabpanel"
+        aria-labelledby="openings-tab"
+        hidden={activeTab !== "openings"}
+        className="relative z-10 max-w-[1400px] mx-auto px-3 md:px-4 pt-4"
+      >
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -789,7 +823,13 @@ export default function AdminDashboard() {
         </div>
       </section>
 
-      <div className="relative z-10 max-w-[1400px] mx-auto px-3 md:px-4 py-4 grid xl:grid-cols-[260px_minmax(0,1fr)] gap-3">
+      <div
+        id="applicants-panel"
+        role="tabpanel"
+        aria-labelledby="applicants-tab"
+        hidden={activeTab !== "applicants"}
+        className="relative z-10 max-w-[1400px] mx-auto px-3 md:px-4 py-4 grid xl:grid-cols-[260px_minmax(0,1fr)] gap-3"
+      >
         <aside className="space-y-5">
           <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
             <p className="text-xs uppercase tracking-[0.3em] text-slate-400">Metrics</p>
