@@ -1,14 +1,7 @@
 import type { Metadata } from "next";
-import { DM_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import RouteTitleSync from "@/components/RouteTitleSync";
 import "./globals.css";
-
-const dmSans = DM_Sans({ 
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
-  variable: "--font-dm-sans"
-});
 
 export const metadata: Metadata = {
   title: "WSOCIO - Creative Agency | Video Production, Personal Branding & Web Development",
@@ -61,7 +54,7 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="theme-color" content="#154CB3" />
       </head>
-      <body className={`${dmSans.variable} font-sans antialiased`}>
+      <body className="font-sans antialiased">
         <RouteTitleSync />
         {children}
         <Analytics />

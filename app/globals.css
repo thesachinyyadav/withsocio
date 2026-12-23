@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --font-dm-sans: "DM Sans", system-ui, sans-serif;
+  --font-dm-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --primary-color: #154CB3;
   --secondary-color: #FFCC00;
 }
