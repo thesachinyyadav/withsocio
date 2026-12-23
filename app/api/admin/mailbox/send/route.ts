@@ -125,7 +125,6 @@ const generateHtmlEmail = (textBody: string, senderAddress: string): string => {
     <div class="container">
         <div class="header">
             <h1>SOCIO</h1>
-            <p>Professional Correspondence</p>
         </div>
         
         <div class="content">

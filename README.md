@@ -46,6 +46,14 @@ New route: `/interns`
 - Intern features: submit work logs, submit feature/bug/issue/problem reports, view shared activity
 - Admin features: command-center summary, status updates, filters, CSV/XLSX exports
 
+## Internship Openings
+
+The careers form and applicant dashboard read roles from `internship_openings`.
+To set up or update the opening records, run `lib/supabase-openings-migration.sql`
+after the base schema in `lib/supabase-schema.sql`. Admins can open or close
+applications for each role from `/socio/panel`; closed roles are hidden from the
+careers form and rejected by the application API.
+
 ## SOCIO Accounts Module
 
 New route: `/accounts`

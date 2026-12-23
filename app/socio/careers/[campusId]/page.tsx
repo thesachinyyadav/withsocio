@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
+import type { InternshipOpening } from "@/lib/internship-openings";
 
 interface FormData {
   fullName: string;
@@ -66,6 +67,9 @@ export default function CareersApplicationPage() {
   const [isMobile, setIsMobile] = useState(false);
   const [showMobileWarning, setShowMobileWarning] = useState(true);
   const [dragActive, setDragActive] = useState(false);
+  const [openings, setOpenings] = useState<InternshipOpening[]>([]);
+  const [isLoadingOpenings, setIsLoadingOpenings] = useState(true);
+  const [openingsError, setOpeningsError] = useState("");
 
   useEffect(() => {
     const checkMobile = () => {
@@ -75,6 +79,33 @@ export default function CareersApplicationPage() {
     checkMobile();
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadOpenings = async () => {
+      try {
+        const response = await fetch("/api/openings", { cache: "no-store" });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload?.error || "Could not load current openings.");
+        if (isMounted) {
+          setOpenings(Array.isArray(payload?.data) ? payload.data : []);
+          setOpeningsError("");
+        }
+      } catch (loadError) {
+        if (isMounted) {
+          setOpeningsError(loadError instanceof Error ? loadError.message : "Could not load current openings.");
+        }
+      } finally {
+        if (isMounted) setIsLoadingOpenings(false);
+      }
+    };
+
+    void loadOpenings();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const steps = [
@@ -88,29 +119,14 @@ export default function CareersApplicationPage() {
   const validatePhone = (phone: string) => /^[0-9]{10}$/.test(phone);
   const validateUrl = (url: string) => url === "" || /^https?:\/\/.+/.test(url);
 
-  const roleSkillOptions: Record<string, string[]> = {
-    "Frontend Development": ["HTML", "CSS", "JavaScript", "React", "Next.js", "Other"],
-    "Database Handling": ["SQL", "PostgreSQL", "MySQL", "MongoDB", "Other"],
-    "Operations": ["Excel/Sheets", "Process Ops", "Project Management", "Documentation", "Other"],
-    "Content Writing": ["Blog Writing", "Copywriting", "SEO Writing", "Social Media Content", "Other"],
-    "Digital Marketing": ["SEO", "SEM", "Social Media", "Email Marketing", "Analytics", "Other"],
-    "Legal Intern": ["Legal Research", "Contract Review", "Compliance", "Documentation", "Other"],
-    "Video Editing / Videographer": ["Adobe Premiere Pro", "After Effects", "DaVinci Resolve", "Final Cut Pro", "CapCut", "Other"],
-  };
-
-  const techRoles = ["Frontend Development", "Database Handling"];
-  const videoRoles = ["Video Editing / Videographer"];
+  const selectedOpening = openings.find((opening) => opening.role_name === formData.roleInterest);
 
   const getWorkSampleLabel = () => {
-    if (techRoles.includes(formData.roleInterest)) return "GitHub Repo Link";
-    if (videoRoles.includes(formData.roleInterest)) return "Work Sample (Google Drive Link)";
-    return "Work Sample / Portfolio Link";
+    return selectedOpening?.work_sample_label || "Work Sample / Portfolio Link";
   };
 
   const getWorkSamplePlaceholder = () => {
-    if (techRoles.includes(formData.roleInterest)) return "https://github.com/yourusername/project";
-    if (videoRoles.includes(formData.roleInterest)) return "https://drive.google.com/...";
-    return "https://your-work-sample-link.com";
+    return selectedOpening?.work_sample_placeholder || "https://your-work-sample-link.com";
   };
 
   const validateField = (name: string, value: string) => {
@@ -538,21 +554,21 @@ export default function CareersApplicationPage() {
                 <p className="text-gray-500">Select the role that matches your skills and interest</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {Object.keys(roleSkillOptions).map((role) => (
-                  <label key={role} className="cursor-pointer group">
-                    <input type="radio" name="roleInterest" value={role} checked={formData.roleInterest === role} onChange={handleInputChange} required className="sr-only" />
+                {openings.map((opening) => (
+                  <label key={opening.role_name} className="cursor-pointer group">
+                    <input type="radio" name="roleInterest" value={opening.role_name} checked={formData.roleInterest === opening.role_name} onChange={handleInputChange} required className="sr-only" />
                     <div className={`relative p-5 rounded-xl border transition-colors ${
-                      formData.roleInterest === role
+                      formData.roleInterest === opening.role_name
                         ? "border-[#154CB3] bg-blue-50"
                         : "border-gray-200 bg-white hover:border-blue-300"
                     }`}>
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 transition-colors ${
-                        formData.roleInterest === role ? "bg-[#154CB3] text-white" : "bg-gray-100 text-gray-500 group-hover:bg-blue-50 group-hover:text-[#154CB3]"
+                        formData.roleInterest === opening.role_name ? "bg-[#154CB3] text-white" : "bg-gray-100 text-gray-500 group-hover:bg-blue-50 group-hover:text-[#154CB3]"
                       }`}>
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={roleIcons[role] || roleIcons["Operations"]} /></svg>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={roleIcons[opening.role_name] || roleIcons["Operations"]} /></svg>
                       </div>
-                      <span className="font-bold text-gray-900 text-sm">{role}</span>
-                      {formData.roleInterest === role && (
+                      <span className="font-bold text-gray-900 text-sm">{opening.role_name}</span>
+                      {formData.roleInterest === opening.role_name && (
                         <div className="absolute top-3 right-3 w-6 h-6 bg-[#154CB3] rounded-full flex items-center justify-center">
                           <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
                         </div>
@@ -561,16 +577,55 @@ export default function CareersApplicationPage() {
                   </label>
                 ))}
               </div>
+              {isLoadingOpenings && <p className="text-sm text-slate-500">Loading current openings…</p>}
+              {!isLoadingOpenings && !openingsError && openings.length === 0 && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                  Applications are currently closed for all roles. Please check back later.
+                </div>
+              )}
+              {openingsError && (
+                <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                  {openingsError} Please refresh the page to try again.
+                </div>
+              )}
               <ErrorMsg field="roleInterest" />
-              {formData.roleInterest && (
+              {selectedOpening && (
                 <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
-                  <label className="block text-sm font-bold text-gray-700 mb-2">Primary Skill</label>
-                  <select name="existingSkills" value={formData.existingSkills} onChange={handleInputChange} className={inputClasses("existingSkills")}>
-                    <option value="">Select your primary skill</option>
-                    {roleSkillOptions[formData.roleInterest]?.map((skill) => (
-                      <option key={skill} value={skill}>{skill}</option>
-                    ))}
-                  </select>
+                  {selectedOpening.objective && (
+                    <div className="mb-5">
+                      <h3 className="text-sm font-bold text-gray-900 mb-1">About this role</h3>
+                      <p className="text-sm leading-6 text-gray-600">{selectedOpening.objective}</p>
+                    </div>
+                  )}
+                  {selectedOpening.responsibilities.length > 0 && (
+                    <div className="mb-5">
+                      <h3 className="text-sm font-bold text-gray-900 mb-2">Key responsibilities</h3>
+                      <ul className="list-disc pl-5 space-y-1 text-sm leading-6 text-gray-600">
+                        {selectedOpening.responsibilities.map((responsibility) => <li key={responsibility}>{responsibility}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {selectedOpening.preferred_skills.length > 0 && (
+                    <div className="mb-5">
+                      <h3 className="text-sm font-bold text-gray-900 mb-2">Preferred skills</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedOpening.preferred_skills.map((skill) => (
+                          <span key={skill} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-800">{skill}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {selectedOpening.preferred_skills.length > 0 && (
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">Primary Skill</label>
+                      <select name="existingSkills" value={formData.existingSkills} onChange={handleInputChange} className={inputClasses("existingSkills")}>
+                        <option value="">Select your primary skill</option>
+                        {selectedOpening.preferred_skills.map((skill) => (
+                          <option key={skill} value={skill}>{skill}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -625,11 +680,9 @@ export default function CareersApplicationPage() {
                   <label className="block text-sm font-bold text-gray-700 mb-2">{getWorkSampleLabel()} <span className="text-gray-400 font-normal">(optional)</span></label>
                   <input type="url" name="workSample" value={formData.workSample} onChange={handleInputChange} onBlur={handleFieldBlur} className={inputClasses("workSample")} placeholder={getWorkSamplePlaceholder()} />
                   <ErrorMsg field="workSample" />
-                  {formData.roleInterest && (
+                  {selectedOpening && (
                     <p className="text-xs text-gray-400 mt-1.5">
-                      {techRoles.includes(formData.roleInterest) && "Paste your GitHub repository link showcasing your code/projects."}
-                      {videoRoles.includes(formData.roleInterest) && "Paste a Google Drive link to your video editing work samples."}
-                      {!techRoles.includes(formData.roleInterest) && !videoRoles.includes(formData.roleInterest) && "Share a link to your relevant work or portfolio."}
+                      {selectedOpening.work_sample_help}
                     </p>
                   )}
                 </div>

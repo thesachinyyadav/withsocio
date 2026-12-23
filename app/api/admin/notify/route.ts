@@ -205,14 +205,14 @@ To unsubscribe from career emails, reply to careers@withsocio.com with subject "
     `,
   }),
   rejected: ({ firstName, role }: { firstName: string; role: string }) => ({
-    subject: `Application Status - ${role} Internship at SOCIO`,
+    subject: `Application Update - ${role} Internship at SOCIO`,
     text: `Hello ${firstName},
 
 Thank you for your interest in the ${role} internship position at SOCIO.
 
-NOT SHORTLISTED
+Application update
 
-We are sorry that we will not be going ahead with your application at this time. We truly appreciate the time and effort you took to apply.
+We’re sorry, but we won’t be moving forward with your application for this role at this time. We truly appreciate the time and care you put into applying.
 
 We encourage you to remain connected with us. We will retain your profile and consider you for future opportunities at SOCIO that align with your skills and experience. Should a suitable position become available, we will reach out to you directly.
 
@@ -232,14 +232,14 @@ To unsubscribe from career emails, reply to careers@withsocio.com with subject "
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <title>Application Status</title>
+        <title>Application Update</title>
       </head>
       <body style="margin:0;padding:0;background-color:#f7f9fc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif;color:#333;">
         <table style="max-width:600px;margin:20px auto;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);width:100%;">
           <tr>
             <td style="background:linear-gradient(135deg,#154CB3 0%,#1a56c4 100%);padding:32px;text-align:center;">
               <div style="font-size:24px;font-weight:700;color:#fff;">SOCIO</div>
-              <h1 style="margin:8px 0 0 0;color:#fff;font-size:26px;">Application Status</h1>
+              <h1 style="margin:8px 0 0 0;color:#fff;font-size:26px;">Application Update</h1>
             </td>
           </tr>
           <tr>
@@ -250,15 +250,15 @@ To unsubscribe from career emails, reply to careers@withsocio.com with subject "
                 Thank you for your interest in the <strong>${role}</strong> internship position at SOCIO.
               </p>
 
-              <div style="background-color:#ffe6e6;border:2px solid #ff6b6b;border-radius:8px;padding:20px;margin:24px 0;">
-                <p style="margin:0 0 12px 0;font-size:12px;color:#c92a2a;font-weight:700;text-transform:uppercase;letter-spacing:1px;text-align:center;">Not Shortlisted</p>
-                <p style="margin:0;font-size:15px;color:#c92a2a;line-height:1.6;text-align:center;font-weight:600;">
-                  We are sorry that we will not be going ahead with your application at this time.
+              <div style="background-color:#f3f6fb;border:1px solid #dbe4f0;border-left:4px solid #7b93b8;border-radius:8px;padding:20px;margin:24px 0;">
+                <p style="margin:0 0 10px 0;font-size:12px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;">Application update</p>
+                <p style="margin:0;font-size:15px;color:#334155;line-height:1.7;font-weight:500;">
+                  We’re sorry, but we won’t be moving forward with your application for this role at this time.
                 </p>
               </div>
 
               <p style="margin:20px 0 16px 0;font-size:15px;color:#666;line-height:1.7;">
-                We truly appreciate the <strong>time and effort</strong> you took to apply.
+                We truly appreciate the <strong>time and care</strong> you put into applying.
               </p>
 
               <div style="background-color:#e8f4f8;border-left:4px solid #154CB3;padding:16px;border-radius:4px;margin:20px 0;">

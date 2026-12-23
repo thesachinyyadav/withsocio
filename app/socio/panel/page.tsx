@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
+import type { InternshipOpening } from "@/lib/internship-openings";
 
 interface Applicant {
   id: string;
@@ -66,6 +67,10 @@ const PANEL_BYPASS_ONCE_KEY = "socio_panel_bypass_once";
 
 export default function AdminDashboard() {
   const [applicants, setApplicants] = useState<Applicant[]>([]);
+  const [openings, setOpenings] = useState<InternshipOpening[]>([]);
+  const [isLoadingOpenings, setIsLoadingOpenings] = useState(false);
+  const [openingError, setOpeningError] = useState("");
+  const [updatingOpeningRole, setUpdatingOpeningRole] = useState<string | null>(null);
   const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
   const [filterRole, setFilterRole] = useState<string>("");
   const [filterStatus, setFilterStatus] = useState<string>("");
@@ -167,11 +172,58 @@ export default function AdminDashboard() {
     setIsLoading(false);
   }, [adminToken, page, pageSize, filterRole, filterStatus, searchQuery]);
 
+  const fetchOpenings = useCallback(async () => {
+    if (!adminToken) return;
+    setIsLoadingOpenings(true);
+    setOpeningError("");
+    try {
+      const response = await fetch("/api/admin/openings", {
+        headers: { "x-admin-password": adminToken },
+        cache: "no-store",
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload?.error || "Failed to load openings.");
+      setOpenings(Array.isArray(payload?.data) ? payload.data : []);
+    } catch (error) {
+      setOpeningError(error instanceof Error ? error.message : "Failed to load openings.");
+    } finally {
+      setIsLoadingOpenings(false);
+    }
+  }, [adminToken]);
+
+  const toggleOpening = async (opening: InternshipOpening) => {
+    setUpdatingOpeningRole(opening.role_name);
+    setOpeningError("");
+    try {
+      const response = await fetch("/api/admin/openings", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": adminToken,
+        },
+        body: JSON.stringify({ roleName: opening.role_name, isOpen: !opening.is_open }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload?.error || "Failed to update this opening.");
+      setOpenings((previous) => previous.map((item) =>
+        item.role_name === opening.role_name ? payload.data as InternshipOpening : item
+      ));
+    } catch (error) {
+      setOpeningError(error instanceof Error ? error.message : "Failed to update this opening.");
+    } finally {
+      setUpdatingOpeningRole(null);
+    }
+  };
+
   useEffect(() => {
     if (isAuthenticated) {
       fetchApplicants();
     }
   }, [isAuthenticated, fetchApplicants]);
+
+  useEffect(() => {
+    if (isAuthenticated) void fetchOpenings();
+  }, [isAuthenticated, fetchOpenings]);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -678,6 +730,65 @@ export default function AdminDashboard() {
         </div>
       </header>
 
+      <section className="relative z-10 max-w-[1400px] mx-auto px-3 md:px-4 pt-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Internship openings</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Closed roles disappear from the careers form. Existing applications stay in this dashboard.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void fetchOpenings()}
+              disabled={isLoadingOpenings}
+              className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-[#154CB3]/40 hover:text-[#154CB3] disabled:opacity-50"
+            >
+              {isLoadingOpenings ? "Refreshing…" : "Refresh openings"}
+            </button>
+          </div>
+          {openingError && (
+            <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              {openingError}
+            </p>
+          )}
+          {isLoadingOpenings && openings.length === 0 ? (
+            <p className="mt-4 text-sm text-slate-500">Loading openings…</p>
+          ) : openings.length === 0 ? (
+            <p className="mt-4 text-sm text-slate-500">No opening records were found.</p>
+          ) : (
+            <div className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+              {openings.map((opening) => (
+                <div key={opening.role_name} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">{opening.role_name}</p>
+                    <p className={`mt-1 text-xs font-semibold ${opening.is_open ? "text-emerald-700" : "text-slate-500"}`}>
+                      {opening.is_open ? "Applications open" : "Applications closed"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void toggleOpening(opening)}
+                    disabled={updatingOpeningRole !== null}
+                    aria-label={`${opening.is_open ? "Close" : "Open"} applications for ${opening.role_name}`}
+                    className={`shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition-colors disabled:cursor-wait disabled:opacity-50 ${
+                      opening.is_open
+                        ? "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                        : "bg-emerald-600 text-white hover:bg-emerald-700"
+                    }`}
+                  >
+                    {updatingOpeningRole === opening.role_name
+                      ? "Saving…"
+                      : opening.is_open ? "Close applications" : "Open applications"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
       <div className="relative z-10 max-w-[1400px] mx-auto px-3 md:px-4 py-4 grid xl:grid-cols-[260px_minmax(0,1fr)] gap-3">
         <aside className="space-y-5">
           <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
@@ -713,14 +824,9 @@ export default function AdminDashboard() {
               className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-[#154CB3]/20 focus:border-[#154CB3] outline-none text-slate-900"
             >
               <option value="">All Roles</option>
-              <option value="Frontend Development">Frontend Development</option>
-              <option value="Database Handling">Database Handling</option>
-              <option value="Operations">Operations</option>
-              <option value="Content Writing">Content Writing</option>
-              <option value="Marketing">Marketing</option>
-              <option value="Digital Marketing">Digital Marketing</option>
-              <option value="Legal Intern">Legal Intern</option>
-              <option value="Video Editing / Videographer">Video Editing / Videographer</option>
+              {openings.map((opening) => (
+                <option key={opening.role_name} value={opening.role_name}>{opening.role_name}</option>
+              ))}
             </select>
             <select
               value={filterStatus}

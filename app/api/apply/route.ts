@@ -46,6 +46,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!roleInterest?.trim()) {
+      return NextResponse.json({ error: "Please select an internship role." }, { status: 400 });
+    }
+    const selectedRoleName = roleInterest.trim();
+
+    const { data: opening, error: openingError } = await supabaseAdmin
+      .from("internship_openings")
+      .select("is_open")
+      .eq("role_name", selectedRoleName)
+      .maybeSingle();
+
+    if (openingError) {
+      console.error("Failed to validate internship opening:", openingError.message);
+      return NextResponse.json({ error: "Could not verify that opening. Please try again." }, { status: 500 });
+    }
+
+    if (!opening?.is_open) {
+      return NextResponse.json(
+        { error: "Applications for this role are closed. Please choose another open role." },
+        { status: 409 }
+      );
+    }
+
     // Upload resume to Supabase Storage
     const fileExt = resumeFile.name.split(".").pop();
     const fileName = `${campusId}_${Date.now()}_${fullName.replace(/\s+/g, "_")}.${fileExt}`;
@@ -83,7 +106,7 @@ export async function POST(request: NextRequest) {
         phone_number: phoneNumber,
         email: email,
         portfolio_link: portfolioLink || null,
-        role_interest: roleInterest,
+        role_interest: selectedRoleName,
         existing_skills: existingSkills || null,
         why_consider: whyConsider,
         project_experience: projectExperience,

@@ -9,16 +9,7 @@ CREATE TABLE IF NOT EXISTS internship_applications (
     phone_number TEXT NOT NULL,
     email TEXT NOT NULL,
     portfolio_link TEXT,
-    role_interest TEXT NOT NULL CHECK (role_interest IN (
-        'Database Handling',
-        'Frontend Development',
-        'Operations',
-        'Content Writing',
-        'Marketing',
-        'Digital Marketing',
-        'Legal Intern',
-        'Video Editing / Videographer'
-    )),
+    role_interest TEXT NOT NULL,
     existing_skills TEXT,
     why_consider TEXT NOT NULL,
     project_experience TEXT NOT NULL,
@@ -306,22 +297,9 @@ CREATE TRIGGER update_intern_admin_users_updated_at
     FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
--- IMPORTANT: Update role_interest CHECK constraint if table exists
+-- Role titles and application availability are managed in internship_openings.
 ALTER TABLE internship_applications
     DROP CONSTRAINT IF EXISTS internship_applications_role_interest_check;
-
-ALTER TABLE internship_applications
-    ADD CONSTRAINT internship_applications_role_interest_check
-    CHECK (role_interest IN (
-        'Database Handling',
-        'Frontend Development',
-        'Operations',
-        'Content Writing',
-        'Marketing',
-        'Digital Marketing',
-        'Legal Intern',
-        'Video Editing / Videographer'
-    ));
 
 -- IMPORTANT: Update status CHECK constraint to include alumni lifecycle stage
 ALTER TABLE internship_applications
