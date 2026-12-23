@@ -6,7 +6,14 @@ export const metadata: Metadata = {
   description: "Learn about Socio and internship role descriptions.",
 };
 
-const roleDescriptions = [
+interface RoleDescription {
+  title: string;
+  description: string;
+  responsibilities?: string[];
+  preferredSkills?: string[];
+}
+
+const roleDescriptions: RoleDescription[] = [
   {
     title: "Database Handling",
     description:
@@ -36,6 +43,102 @@ const roleDescriptions = [
     title: "Legal Intern",
     description:
       "This role supports compliance and legal documentation workflows within Socio. The individual will assist with legal research, drafting and reviewing basic agreements, maintaining records, and helping ensure policies and processes align with applicable guidelines. Strong attention to detail, confidentiality, and clear written communication are important for this role.",
+  },
+  {
+    title: "Video Editing / Videographer",
+    description:
+      "This role creates and edits video content that tells SOCIO’s story and showcases its products and institutional work. The intern will help plan, shoot, and edit videos for social media, campaigns, and product demonstrations.",
+    responsibilities: [
+      "Plan and produce video content for SOCIO’s products and campaigns.",
+      "Film, edit, and refine reels, product demonstrations, and other video assets.",
+      "Collaborate with the marketing team on ideas, scripts, and publishing schedules.",
+    ],
+    preferredSkills: ["Adobe Premiere Pro", "After Effects", "DaVinci Resolve", "Final Cut Pro", "CapCut"],
+  },
+  {
+    title: "Institutional Business Development Intern",
+    description:
+      "Acquire potential institutional clients for SOCIO by pitching its products to colleges, universities, and other educational institutions.",
+    responsibilities: [
+      "Identify potential colleges, universities, and educational institutions.",
+      "Pitch SOCIO’s products to institutional decision makers.",
+      "Connect with principals, HODs, administrators, and IT departments.",
+      "Generate leads and schedule product demonstrations.",
+      "Maintain client relationships and follow up on opportunities.",
+      "Research institutional requirements and potential partnerships.",
+    ],
+    preferredSkills: ["Communication", "Sales", "Negotiation", "Presentation", "Lead generation"],
+  },
+  {
+    title: "Marketing Intern",
+    description:
+      "Build SOCIO’s brand presence, generate awareness, and attract potential institutional clients through thoughtful marketing and outreach.",
+    responsibilities: [
+      "Develop and execute marketing campaigns.",
+      "Manage LinkedIn and Instagram presence.",
+      "Create promotional content, posters, reels, and product creatives.",
+      "Develop marketing strategies for SOCIO’s products.",
+      "Research competitors and market trends.",
+      "Support email marketing and institutional outreach campaigns.",
+      "Create case studies and promotional material showcasing SOCIO deployments.",
+    ],
+    preferredSkills: ["Canva", "Figma", "Social media marketing", "Content writing", "SEO", "Digital marketing"],
+  },
+  {
+    title: "Full Stack Developer Intern",
+    description:
+      "Develop, maintain, and improve SOCIO’s web applications and institutional automation platforms across frontend, backend, APIs, and data systems.",
+    responsibilities: [
+      "Develop frontend interfaces and backend functionalities.",
+      "Build and integrate APIs.",
+      "Work with databases and authentication systems.",
+      "Fix bugs and improve application performance.",
+      "Implement new product features and collaborate on technical requirements.",
+      "Participate in code reviews and Git-based development workflows.",
+    ],
+    preferredSkills: ["JavaScript", "TypeScript", "React", "Next.js", "Node.js", "PostgreSQL", "Supabase", "REST APIs", "Git and GitHub"],
+  },
+  {
+    title: "Software Testing and QA Intern",
+    description:
+      "Help ensure SOCIO applications are reliable, functional, and ready for institutional deployment through careful testing and clear bug reporting.",
+    responsibilities: [
+      "Perform manual testing of web applications.",
+      "Identify, document, and report bugs.",
+      "Conduct functional, regression, and usability testing.",
+      "Test registration, authentication, QR scanning, and event workflows.",
+      "Perform cross-browser and responsive testing.",
+      "Verify bug fixes, conduct UAT, and prepare test cases and reports.",
+    ],
+    preferredSkills: ["Manual testing", "Test case writing", "Postman", "Browser developer tools", "Jira", "Basic SQL"],
+  },
+  {
+    title: "UI/UX Design Intern",
+    description:
+      "Improve the usability, accessibility, and visual consistency of SOCIO’s applications, dashboards, and workflows.",
+    responsibilities: [
+      "Design web application interfaces and user journeys.",
+      "Create wireframes, prototypes, and interactive mockups.",
+      "Improve existing dashboards and workflows.",
+      "Conduct basic usability research.",
+      "Collaborate with developers and maintain SOCIO’s design system and component consistency.",
+    ],
+    preferredSkills: ["Figma", "Wireframing", "Prototyping", "UI design principles", "Responsive design"],
+  },
+  {
+    title: "Product Research and Strategy Intern",
+    description:
+      "Identify, research, and validate software products SOCIO can build and commercialise for educational institutions and other relevant markets.",
+    responsibilities: [
+      "Identify institutional operational problems and promising SaaS opportunities.",
+      "Research EdTech, campus automation, and institutional technology markets.",
+      "Analyse competing products, features, pricing models, and revenue opportunities.",
+      "Validate market demand and willingness to pay through stakeholder interviews and surveys.",
+      "Evaluate technical feasibility, development complexity, implementation costs, integrations, and dependencies.",
+      "Prepare PRDs, feature comparison matrices, product proposals, and market opportunity reports.",
+      "Present validated product opportunities to SOCIO leadership.",
+    ],
+    preferredSkills: ["Market research", "Business analysis", "Product management", "SaaS business models", "Excel and Google Sheets", "Figma", "Notion", "Analytical writing"],
   },
 ];
 
@@ -89,6 +192,24 @@ export default async function AboutSocioPage({
             <article key={role.title} className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
               <h3 className="text-xl font-black text-gray-900 mb-3">{role.title}</h3>
               <p className="text-gray-700 leading-8">{role.description}</p>
+              {role.responsibilities && (
+                <div className="mt-5">
+                  <h4 className="text-sm font-bold uppercase tracking-wide text-gray-900 mb-2">Key responsibilities</h4>
+                  <ul className="list-disc pl-5 space-y-1 text-sm leading-6 text-gray-600">
+                    {role.responsibilities.map((responsibility) => <li key={responsibility}>{responsibility}</li>)}
+                  </ul>
+                </div>
+              )}
+              {role.preferredSkills && (
+                <div className="mt-5">
+                  <h4 className="text-sm font-bold uppercase tracking-wide text-gray-900 mb-2">Preferred skills</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {role.preferredSkills.map((skill) => (
+                      <span key={skill} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-800">{skill}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </article>
           ))}
         </section>
