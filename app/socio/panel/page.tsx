@@ -68,10 +68,13 @@ const PANEL_BYPASS_ONCE_KEY = "socio_panel_bypass_once";
 export default function AdminDashboard() {
   const [applicants, setApplicants] = useState<Applicant[]>([]);
   const [openings, setOpenings] = useState<InternshipOpening[]>([]);
-  const [activeTab, setActiveTab] = useState<"applicants" | "openings">("applicants");
+  const [activeTab, setActiveTab] = useState<"applicants" | "openings" | "announcement">("applicants");
   const [isLoadingOpenings, setIsLoadingOpenings] = useState(false);
   const [openingError, setOpeningError] = useState("");
   const [updatingOpeningRole, setUpdatingOpeningRole] = useState<string | null>(null);
+  const [announcementRecipients, setAnnouncementRecipients] = useState("");
+  const [announcementStatus, setAnnouncementStatus] = useState("");
+  const [isSendingAnnouncement, setIsSendingAnnouncement] = useState(false);
   const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
   const [filterRole, setFilterRole] = useState<string>("");
   const [filterStatus, setFilterStatus] = useState<string>("");
@@ -215,6 +218,34 @@ export default function AdminDashboard() {
       setUpdatingOpeningRole(null);
     }
   };
+
+  const sendOpeningAnnouncement = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAnnouncementStatus("");
+    setIsSendingAnnouncement(true);
+    try {
+      const response = await fetch("/api/admin/openings/announcement", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": adminToken,
+        },
+        body: JSON.stringify({ recipients: announcementRecipients }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload?.error || "Could not send the announcement.");
+      setAnnouncementStatus(`Sent successfully to ${payload.sent} ${payload.sent === 1 ? "recipient" : "recipients"}.`);
+      setAnnouncementRecipients("");
+    } catch (error) {
+      setAnnouncementStatus(error instanceof Error ? error.message : "Could not send the announcement.");
+    } finally {
+      setIsSendingAnnouncement(false);
+    }
+  };
+
+  const announcementRecipientCount = new Set(
+    announcementRecipients.split(/[\s,;]+/).map((email) => email.trim().toLowerCase()).filter(Boolean)
+  ).size;
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -715,11 +746,11 @@ export default function AdminDashboard() {
           </div>
           <div className="flex items-center gap-3">
             <button
-              onClick={() => activeTab === "applicants" ? fetchApplicants() : void fetchOpenings()}
-              disabled={activeTab === "applicants" ? isLoading : isLoadingOpenings}
+              onClick={() => activeTab === "applicants" ? fetchApplicants() : activeTab === "openings" ? void fetchOpenings() : undefined}
+              disabled={activeTab === "announcement" || (activeTab === "applicants" ? isLoading : isLoadingOpenings)}
               className="text-sm px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#154CB3]/40 hover:text-[#154CB3] disabled:opacity-50"
             >
-              {(activeTab === "applicants" ? isLoading : isLoadingOpenings) ? "Loading..." : "Refresh"}
+              {activeTab === "announcement" ? "Refresh" : (activeTab === "applicants" ? isLoading : isLoadingOpenings) ? "Loading..." : "Refresh"}
             </button>
             <button
               onClick={handleLogout}
@@ -755,8 +786,87 @@ export default function AdminDashboard() {
           >
             Internship Openings
           </button>
+          <button
+            type="button"
+            role="tab"
+            id="announcement-tab"
+            aria-controls="announcement-panel"
+            aria-selected={activeTab === "announcement"}
+            onClick={() => setActiveTab("announcement")}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${activeTab === "announcement" ? "bg-[#154CB3] text-white" : "text-slate-600 hover:bg-slate-100"}`}
+          >
+            Email Reminder
+          </button>
         </div>
       </nav>
+
+      <section
+        id="announcement-panel"
+        role="tabpanel"
+        aria-labelledby="announcement-tab"
+        hidden={activeTab !== "announcement"}
+        className="relative z-10 max-w-[1400px] mx-auto px-3 md:px-4 pt-4 pb-8"
+      >
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <form onSubmit={sendOpeningAnnouncement} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="mb-5">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#154CB3]">Recruitment email</p>
+              <h2 className="mt-1 text-xl font-bold text-slate-900">Send the internship reminder</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Paste comma-separated addresses. Each person gets their own copy, and the recipient list stays private.</p>
+            </div>
+            <label htmlFor="announcement-recipients" className="text-sm font-semibold text-slate-800">Recipients</label>
+            <textarea
+              id="announcement-recipients"
+              value={announcementRecipients}
+              onChange={(event) => setAnnouncementRecipients(event.target.value)}
+              placeholder="student1@example.com, student2@example.com, student3@example.com"
+              rows={6}
+              spellCheck={false}
+              className="mt-2 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition focus:border-[#154CB3] focus:ring-2 focus:ring-[#154CB3]/15"
+            />
+            <div className="mt-2 flex items-center justify-between gap-3 text-xs text-slate-500">
+              <span>Separate addresses with commas or new lines.</span>
+              <span className={announcementRecipientCount > 100 ? "font-semibold text-rose-700" : ""}>{announcementRecipientCount} / 100</span>
+            </div>
+            {announcementStatus && (
+              <p role="status" className={`mt-4 rounded-lg border px-3 py-2 text-sm ${announcementStatus.startsWith("Sent successfully") ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+                {announcementStatus}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={isSendingAnnouncement || announcementRecipientCount === 0 || announcementRecipientCount > 100}
+              className="mt-5 inline-flex w-full items-center justify-center rounded-lg bg-[#154CB3] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#103e92] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isSendingAnnouncement ? "Sending…" : `Send reminder${announcementRecipientCount ? ` to ${announcementRecipientCount}` : ""}`}
+            </button>
+          </form>
+
+          <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="border-b border-slate-200 bg-slate-50 px-5 py-3 text-xs text-slate-500">
+              <span className="font-semibold text-slate-700">Subject:</span> SOCIO Internship Applications Are Open
+            </div>
+            <div className="bg-[#154CB3] px-6 py-5 text-center text-white">
+              <p className="text-2xl font-extrabold tracking-wide">SOCIO</p>
+              <p className="mt-1 text-[10px] font-semibold tracking-[0.25em] text-blue-100">BUILD WITH US</p>
+            </div>
+            <div className="p-6 sm:p-8">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#154CB3]">Internship opportunities</p>
+              <h3 className="mt-2 text-2xl font-bold text-slate-900">Applications are open</h3>
+              <p className="mt-5 text-sm leading-6 text-slate-600">Hi there,</p>
+              <p className="mt-3 text-sm leading-6 text-slate-600">SOCIO is welcoming students who want to contribute to real projects and learn as part of a hands-on team.</p>
+              <p className="mt-3 text-sm leading-6 text-slate-600">This is a hybrid internship, with remote work prioritized and in-person collaboration when needed.</p>
+              <p className="mt-4 text-sm leading-6 text-slate-600">Current opportunities span software and product development, marketing and content, institutional business development, design, QA and testing, and product research and strategy, plus opportunities across operations, legal and video.</p>
+              <p className="mt-4 text-sm leading-6 text-slate-600">Take a look at the role descriptions and apply for the opportunity that fits you best. Feel free to forward this email to a friend who you think would be a good fit.</p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a href="https://www.withsocio.com/socio/careers/christid" target="_blank" rel="noreferrer" className="rounded-lg bg-[#154CB3] px-4 py-2.5 text-sm font-bold text-white">Apply to SOCIO</a>
+                <a href="https://www.withsocio.com/socio/careers/christid/about-socio" target="_blank" rel="noreferrer" className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Explore open roles</a>
+              </div>
+            </div>
+            <div className="border-t border-slate-100 bg-slate-50 px-6 py-4 text-xs leading-5 text-slate-500">SOCIO · Internship opportunities<br />You received this note because you may be interested in opportunities with SOCIO.</div>
+          </article>
+        </div>
+      </section>
 
       <section
         id="openings-panel"
