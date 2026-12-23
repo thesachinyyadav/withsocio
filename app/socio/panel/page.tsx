@@ -234,7 +234,8 @@ export default function AdminDashboard() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload?.error || "Could not send the announcement.");
-      setAnnouncementStatus(`Sent successfully to ${payload.sent} ${payload.sent === 1 ? "recipient" : "recipients"}.`);
+      const skipped = Number(payload.skipped) || 0;
+      setAnnouncementStatus(`Sent successfully to ${payload.sent} ${payload.sent === 1 ? "recipient" : "recipients"}${skipped ? `; skipped ${skipped} unsubscribed ${skipped === 1 ? "address" : "addresses"}` : ""}.`);
       setAnnouncementRecipients("");
     } catch (error) {
       setAnnouncementStatus(error instanceof Error ? error.message : "Could not send the announcement.");

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import BackToApplicationButton from "./BackToApplicationButton";
 
 export const metadata: Metadata = {
-  title: "About Socio and Role Descriptions",
-  description: "Learn about Socio and internship role descriptions.",
+  title: "SOCIO Careers | Open Internships",
+  description: "Explore SOCIO internship opportunities across product, engineering, marketing, design, and more.",
 };
 
 interface RoleDescription {
@@ -150,69 +150,73 @@ export default async function AboutSocioPage({
   const { campusId } = await params;
 
   return (
-    <main className="min-h-screen bg-[#fafbff]">
-      <div className="bg-gradient-to-br from-[#154CB3] via-[#1e5fc9] to-[#0f3d8f] py-16 px-4">
-        <div className="max-w-4xl mx-auto">
-          <p className="text-sm font-semibold tracking-wide text-white/80 mb-3">SOCIO</p>
-          <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight">About Socio and Role Descriptions</h1>
-          <p className="text-white/75 mt-4 max-w-2xl">A quick overview of how we work and what each internship role is responsible for.</p>
+    <main className="min-h-screen bg-[#f6f8fc] text-slate-900">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <a href={`/socio/careers/${campusId}`} aria-label="SOCIO careers home" className="text-lg font-black tracking-tight text-[#154CB3]">SOCIO<span className="text-slate-400">.</span></a>
           <BackToApplicationButton fallbackHref={`/socio/careers/${campusId}`} />
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-4xl mx-auto px-4 py-12 space-y-10">
-        <section className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
-          <h2 className="text-2xl font-black text-gray-900 mb-4">About Socio</h2>
-          <p className="text-gray-700 leading-8">
-            Socio is a structured student-led organization built to create efficient systems for collaboration, execution,
-            and engagement within the campus ecosystem. The organization operates with a strong focus on process clarity,
-            accountability, and practical output. Socio is designed to function as a working organization rather than a
-            conventional student initiative, emphasizing real responsibilities, defined roles, and outcome-driven work.
-          </p>
-          <p className="text-gray-700 leading-8 mt-4">
-            The core objective of Socio is to provide members with hands-on exposure to operational, technical, and
-            communication roles that mirror professional environments. Every function within Socio contributes directly to
-            the organization’s growth, efficiency, and impact.
-          </p>
+      <div className="mx-auto max-w-5xl px-5 pb-16 pt-10 sm:px-8 sm:pt-14">
+        <section className="max-w-3xl">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#154CB3]">Careers at SOCIO</p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Find your role. Build with us.</h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">SOCIO builds practical tools for institutions. Join a hands-on team, take ownership, and help turn useful ideas into working products.</p>
+          <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
+            <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5">Student internships</span>
+            <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5">Hybrid · remote-first</span>
+            <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5">Real product work</span>
+          </div>
         </section>
 
-        <section className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
-          <h2 className="text-2xl font-black text-gray-900 mb-4">Why Socio</h2>
-          <p className="text-gray-700 leading-8">
-            Socio offers an opportunity to work in clearly defined roles with measurable responsibility. Members are
-            expected to contribute through consistent execution, disciplined work habits, and professional conduct. The
-            experience prioritizes skill development through practice rather than theory, preparing individuals for
-            real-world organizational and industry expectations.
-          </p>
-        </section>
+        <section className="mt-12 border-t border-slate-200 pt-7" aria-labelledby="roles-heading">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="roles-heading" className="text-xl font-bold tracking-tight text-slate-950">Open roles</h2>
+              <p className="mt-1 text-sm text-slate-500">Choose a role to see what you’ll work on and the skills that may help.</p>
+            </div>
+            <span className="text-xs font-medium text-slate-500">{roleDescriptions.length} opportunities</span>
+          </div>
 
-        <section className="space-y-5">
-          <h2 className="text-2xl font-black text-gray-900">Role Descriptions</h2>
-          {roleDescriptions.map((role) => (
-            <article key={role.title} className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
-              <h3 className="text-xl font-black text-gray-900 mb-3">{role.title}</h3>
-              <p className="text-gray-700 leading-8">{role.description}</p>
-              {role.responsibilities && (
-                <div className="mt-5">
-                  <h4 className="text-sm font-bold uppercase tracking-wide text-gray-900 mb-2">Key responsibilities</h4>
-                  <ul className="list-disc pl-5 space-y-1 text-sm leading-6 text-gray-600">
-                    {role.responsibilities.map((responsibility) => <li key={responsibility}>{responsibility}</li>)}
-                  </ul>
+          <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            {roleDescriptions.map((role, index) => (
+              <details key={role.title} className="group px-5 sm:px-6">
+                <summary className="flex cursor-pointer list-none items-center gap-4 py-5 [&::-webkit-details-marker]:hidden">
+                  <span className="w-7 shrink-0 text-xs font-semibold tabular-nums text-slate-400">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-slate-900 sm:text-base">{role.title}</span>
+                    <span className="mt-1 block line-clamp-2 text-sm leading-5 text-slate-500">{role.description}</span>
+                  </span>
+                  <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200 text-lg font-normal text-slate-500 transition group-open:rotate-45 group-open:border-[#154CB3]/30 group-open:text-[#154CB3]">+</span>
+                </summary>
+                <div className="pb-6 pl-11 pr-1 sm:pl-11">
+                  {role.responsibilities && (
+                    <div>
+                      <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">What you’ll do</h3>
+                      <ul className="mt-3 grid gap-x-8 gap-y-2 text-sm leading-6 text-slate-600 sm:grid-cols-2">
+                        {role.responsibilities.map((responsibility) => <li key={responsibility} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#154CB3]/60" />{responsibility}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {role.preferredSkills && (
+                    <div className="mt-5">
+                      <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Helpful skills</h3>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {role.preferredSkills.map((skill) => <span key={skill} className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{skill}</span>)}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
-              {role.preferredSkills && (
-                <div className="mt-5">
-                  <h4 className="text-sm font-bold uppercase tracking-wide text-gray-900 mb-2">Preferred skills</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {role.preferredSkills.map((skill) => (
-                      <span key={skill} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-800">{skill}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </article>
-          ))}
+              </details>
+            ))}
+          </div>
         </section>
+
+        <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6">
+          <p className="text-sm text-slate-500">See a role that fits? We’d like to hear from you.</p>
+          <a href={`/socio/careers/${campusId}`} className="inline-flex items-center rounded-lg bg-[#154CB3] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#103e92]">Apply to SOCIO <span aria-hidden="true" className="ml-2">→</span></a>
+        </footer>
       </div>
     </main>
   );

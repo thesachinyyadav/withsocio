@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
+import { supabaseAdmin } from "@/app/api/interns/_utils";
+import { createUnsubscribeToken, hashEmailAddress } from "@/lib/email-unsubscribe";
 
 const getAdminPassword = () => process.env.ADMIN_DASHBOARD_PASSWORD || "socio2026";
 const isAuthorized = (request: Request) =>
@@ -10,7 +12,7 @@ const rolePageUrl = "https://www.withsocio.com/socio/careers/christid/about-soci
 const applyUrl = "https://www.withsocio.com/socio/careers/christid";
 const emailPattern = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
 
-const html = `<!doctype html>
+const html = (unsubscribeUrl: string) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;background:#f2f5fa;font-family:Arial,Helvetica,sans-serif;color:#263449">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f2f5fa;padding:32px 12px"><tr><td align="center">
@@ -23,12 +25,12 @@ const html = `<!doctype html>
         <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 18px"><tr><td bgcolor="#154cb3" style="border-radius:9px"><a href="${applyUrl}" style="display:inline-block;padding:13px 22px;color:#fff;text-decoration:none;font-size:15px;font-weight:700">Apply to SOCIO</a></td></tr></table>
         <p style="margin:0;font-size:14px">Explore <a href="${rolePageUrl}" style="color:#154cb3;font-weight:600">open roles and descriptions</a>.</p>
       </td></tr>
-      <tr><td style="border-top:1px solid #e8edf4;padding:18px 32px;color:#8390a2;font-size:12px;line-height:1.6">SOCIO · Internship opportunities<br>You received this note because you may be interested in opportunities with SOCIO.</td></tr>
+      <tr><td style="border-top:1px solid #e8edf4;padding:18px 32px;color:#8390a2;font-size:12px;line-height:1.6">SOCIO · Internship opportunities<br>You received this invitation from SOCIO. <a href="${unsubscribeUrl}" style="color:#154cb3">Unsubscribe from internship reminders</a>.</td></tr>
     </table>
   </td></tr></table>
 </body></html>`;
 
-const text = `SOCIO Internship Applications Are Open\n\nHi there,\n\nSOCIO is welcoming students who want to contribute to real projects and learn as part of a hands-on team. This is a hybrid internship, with remote work prioritized and in-person collaboration when needed.\n\nCurrent opportunities span software and product development, marketing and content, institutional business development, design, QA and testing, and product research and strategy, plus opportunities across operations, legal and video.\n\nExplore open roles and descriptions: ${rolePageUrl}\nApply here: ${applyUrl}\n\nFeel free to forward this email to a friend who you think would be a good fit.\n\nSOCIO · Internship opportunities`;
+const text = (unsubscribeUrl: string) => `SOCIO Internship Applications Are Open\n\nHi there,\n\nSOCIO is welcoming students who want to contribute to real projects and learn as part of a hands-on team. This is a hybrid internship, with remote work prioritized and in-person collaboration when needed.\n\nCurrent opportunities span software and product development, marketing and content, institutional business development, design, QA and testing, and product research and strategy, plus opportunities across operations, legal and video.\n\nExplore open roles and descriptions: ${rolePageUrl}\nApply here: ${applyUrl}\n\nFeel free to forward this email to a friend who you think would be a good fit.\n\nSOCIO · Internship opportunities\n\nUnsubscribe from future internship reminders: ${unsubscribeUrl}`;
 
 export async function POST(request: Request) {
   if (!isAuthorized(request)) {
@@ -60,19 +62,49 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Email sending is not configured on the server." }, { status: 503 });
   }
 
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_URL) {
+    return NextResponse.json({ error: "Email preferences are not configured on the server." }, { status: 503 });
+  }
+
+  const hashes = recipients.map(hashEmailAddress);
+  const { data: unsubscribedRows, error: preferenceError } = await supabaseAdmin
+    .from("email_unsubscribes")
+    .select("email_hash")
+    .eq("list_name", "socio_internship_updates")
+    .in("email_hash", hashes);
+  if (preferenceError) {
+    console.error("Could not check internship email preferences:", preferenceError.message);
+    return NextResponse.json({ error: "Could not check email preferences. Apply the email unsubscribe migration and try again." }, { status: 503 });
+  }
+  const suppressed = new Set((unsubscribedRows || []).map((row) => row.email_hash));
+  const eligibleRecipients = recipients.filter((email) => !suppressed.has(hashEmailAddress(email)));
+  if (eligibleRecipients.length === 0) {
+    return NextResponse.json({ sent: 0, skipped: recipients.length });
+  }
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.withsocio.com";
+
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const result = await resend.batch.send(recipients.map((to) => ({
-    from: "SOCIO Careers <careers@withsocio.com>",
-    to: [to],
-    subject,
-    html,
-    text,
-    replyTo: "careers@withsocio.com",
-  })));
+  const result = await resend.batch.send(eligibleRecipients.map((to) => {
+    const token = createUnsubscribeToken(to);
+    const unsubscribeUrl = `${siteUrl}/api/email/unsubscribe?token=${encodeURIComponent(token)}`;
+    return {
+      from: "SOCIO Careers <careers@withsocio.com>",
+      to: [to],
+      subject,
+      html: html(unsubscribeUrl),
+      text: text(unsubscribeUrl),
+      replyTo: "careers@withsocio.com",
+      headers: {
+        "List-Unsubscribe": `<${unsubscribeUrl}>, <mailto:careers@withsocio.com?subject=unsubscribe>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
+    };
+  }));
 
   if (result.error) {
     return NextResponse.json({ error: result.error.message || "The email service could not send the announcement." }, { status: 502 });
   }
 
-  return NextResponse.json({ sent: recipients.length });
+  return NextResponse.json({ sent: eligibleRecipients.length, skipped: recipients.length - eligibleRecipients.length });
 }

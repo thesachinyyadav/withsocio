@@ -22,7 +22,7 @@ export default function BackToApplicationButton({ fallbackHref }: BackToApplicat
     <button
       type="button"
       onClick={handleBack}
-      className="inline-flex items-center gap-2 mt-8 px-5 py-2.5 rounded-full bg-white/10 border border-white/20 text-white font-semibold hover:bg-white/20 transition-all"
+      className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#154CB3]/40 hover:text-[#154CB3]"
     >
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
